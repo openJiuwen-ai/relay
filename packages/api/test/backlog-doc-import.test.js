@@ -148,6 +148,29 @@ describe('parseFeatureDocStatus', () => {
     );
     assert.strictEqual(parseFeatureDocStatus(md), 'in-progress');
   });
+
+  test('strips YAML comments from frontmatter status', async () => {
+    const { parseFeatureDocStatus } = await import('../dist/routes/backlog-doc-import.js');
+    const md = ['---', 'status: done # archived', '---', '', '# F068 — Title'].join('\n');
+    assert.strictEqual(parseFeatureDocStatus(md), 'done');
+  });
+
+  test('strips double and single quotes from frontmatter status', async () => {
+    const { parseFeatureDocStatus } = await import('../dist/routes/backlog-doc-import.js');
+    assert.strictEqual(parseFeatureDocStatus(['---', 'status: "done"', '---'].join('\n')), 'done');
+    assert.strictEqual(parseFeatureDocStatus(['---', "status: 'done'", '---'].join('\n')), 'done');
+  });
+
+  test('strips quotes then a trailing YAML comment from frontmatter status', async () => {
+    const { parseFeatureDocStatus } = await import('../dist/routes/backlog-doc-import.js');
+    const md = ['---', 'status: "done" # archived', '---'].join('\n');
+    assert.strictEqual(parseFeatureDocStatus(md), 'done');
+  });
+
+  test('body Status with a hash comment still returns only the token', async () => {
+    const { parseFeatureDocStatus } = await import('../dist/routes/backlog-doc-import.js');
+    assert.strictEqual(parseFeatureDocStatus('> **Status**: done # archived'), 'done');
+  });
 });
 
 describe('parseFeatureDocDependencies', () => {

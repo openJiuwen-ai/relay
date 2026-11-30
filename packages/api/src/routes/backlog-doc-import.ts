@@ -161,6 +161,25 @@ export function getFeatureTagId(tags: readonly string[]): string | null {
   return null;
 }
 
+/** Strip YAML comments and a single pair of quotes from a frontmatter scalar. */
+function normalizeYamlStatusValue(raw: string): string {
+  let value = raw.trim();
+  if (value.length >= 2) {
+    const quote = value[0];
+    if (quote === '"' || quote === "'") {
+      const end = value.indexOf(quote, 1);
+      if (end !== -1) {
+        return value.slice(1, end).trim().toLowerCase();
+      }
+    }
+  }
+  const hash = value.indexOf('#');
+  if (hash !== -1) {
+    value = value.slice(0, hash).trim();
+  }
+  return value.toLowerCase();
+}
+
 export function parseFeatureDocStatus(markdown: string): string | null {
   // Prefer body status (> **Status**: xxx)
   const bodyMatch = markdown.match(/>\s*\*\*Status\*\*:\s*(\w[\w\s-]*)/i);
@@ -169,7 +188,7 @@ export function parseFeatureDocStatus(markdown: string): string | null {
   const fmMatch = markdown.match(/^---\s*\n([\s\S]*?)\n---/);
   if (fmMatch) {
     const statusMatch = fmMatch[1]?.match(/^status:\s*(.+)/m);
-    if (statusMatch?.[1]) return statusMatch[1].trim().toLowerCase();
+    if (statusMatch?.[1]) return normalizeYamlStatusValue(statusMatch[1]);
   }
   return null;
 }
