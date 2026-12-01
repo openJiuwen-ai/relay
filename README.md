@@ -45,6 +45,25 @@ pnpm start
 
 Open http://localhost:3003 to get started.
 
+### Docker Compose
+
+If you would rather not install Node.js, pnpm and Redis on your machine (Redis in particular is awkward on Windows), Docker Compose brings up the whole stack. You need Docker with Compose v2 and a `.env` file:
+
+```bash
+cp .env.example .env   # then fill in your model API key
+docker compose up
+```
+
+The first start builds the image (which installs dependencies) and then compiles the app inside the container, which takes a few minutes; `docker compose logs -f relay` shows progress. Once it is up:
+
+- Web UI: http://localhost:3003
+- API: http://localhost:3004 (localhost only)
+- Redis: `127.0.0.1:6399`, data kept in the `redis-data` volume
+
+Your working tree is mounted into the `relay` container (`node_modules` directories live in anonymous volumes), so the code that runs is what you have checked out. Press `Ctrl+C` or run `docker compose down` to stop. After changing `package.json` or `pnpm-lock.yaml`, run `docker compose up --build -V` to reinstall dependencies.
+
+If your `.env` sets `REDIS_URL`, you can leave it as is: the compose file points the app at its own `redis` service.
+
 ## Architecture
 
 Relay is the platform's core engine, built with Python:

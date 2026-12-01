@@ -45,6 +45,25 @@ pnpm start
 
 打开 http://localhost:3003 开始使用。
 
+### Docker Compose
+
+如果不想在本机安装 Node.js、pnpm 和 Redis（Windows 上 Redis 尤其麻烦），可以用 Docker Compose 拉起整套服务。需要 Docker 和 Compose v2，并先准备好 `.env`：
+
+```bash
+cp .env.example .env   # 然后填写模型 API Key
+docker compose up
+```
+
+首次启动会先构建镜像（包含依赖安装），再在容器里编译一遍应用，需要几分钟，可以用 `docker compose logs -f relay` 看进度。启动完成后：
+
+- 前端：http://localhost:3003
+- API：http://localhost:3004（仅本机可访问）
+- Redis：`127.0.0.1:6399`，数据保存在 `redis-data` 卷里
+
+当前工作目录会挂载进 `relay` 容器（各级 `node_modules` 放在匿名卷里），所以跑的就是你本地签出的代码。按 `Ctrl+C` 或执行 `docker compose down` 停止。改动 `package.json` 或 `pnpm-lock.yaml` 后，用 `docker compose up --build -V` 重新安装依赖。
+
+`.env` 里如果设置过 `REDIS_URL`，不用改：compose 会把应用指向自带的 `redis` 服务。
+
 ## 架构简介
 
 Relay 是平台的核心引擎，采用 Python 构建：
