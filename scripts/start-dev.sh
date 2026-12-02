@@ -1,6 +1,7 @@
 #!/bin/bash
 
 #
+# Copyright (c) 2026 Clowder AI Contributors
 # Copyright (C) Huawei Technologies Co., Ltd. 2026. All rights reserved.
 #
 

@@ -62,6 +62,8 @@ The first start builds the image (which installs dependencies) and then compiles
 
 Your working tree is mounted into the `relay` container (`node_modules` directories live in anonymous volumes), so the code that runs is what you have checked out. Press `Ctrl+C` or run `docker compose down` to stop. After changing `package.json` or `pnpm-lock.yaml`, run `docker compose up --build -V` to reinstall dependencies.
 
+On Linux, start with `HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose up` so `pnpm build` inside the container does not leave root-owned `dist` files in your working tree. The default is still root, which keeps the bind mount writable when the host uid does not match.
+
 If your `.env` sets `REDIS_URL`, you can leave it as is: the compose file points the app at its own `redis` service.
 
 ## Architecture

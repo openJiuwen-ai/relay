@@ -11,14 +11,21 @@ node_modules
 dist
 **/dist
 *.tsbuildinfo
+**/*.tsbuildinfo
 
 # 环境变量与密钥：.env 只在运行时通过挂载和 env_file 提供，不进镜像
 .env
+**/.env
 .env.*
+**/.env.*
 *.pem
+**/*.pem
 *.key
+**/*.key
 cookies.json
+**/cookies.json
 .mcp.json
+**/.mcp.json
 secure-config-nodejs
 .office-claw/
 
@@ -27,10 +34,13 @@ data/
 uploads/
 coverage/
 *.log
+**/*.log
 dump.rdb
 dump.rdb.backup*
 *.sqlite
+**/*.sqlite
 *.sqlite-*
+**/*.sqlite-*
 test-audit-logs/
 tmp/
 temp/

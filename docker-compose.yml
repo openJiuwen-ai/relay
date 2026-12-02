@@ -27,6 +27,9 @@ services:
     image: relay-dev
     # tini 作为 PID 1：转发 SIGTERM、回收僵尸进程
     init: true
+    # 开发容器默认可写 bind mount；在 Linux 宿主机上建议传入 HOST_UID/HOST_GID，
+    # 避免容器内以 root 执行 pnpm build 后把 dist 写成 root 所有。
+    user: "${HOST_UID:-0}:${HOST_GID:-0}"
     env_file: .env
     environment:
       # compose 网络里的 redis 服务。应用把它当外部 Redis，start-dev.sh 不会再尝试拉本地 redis-server
@@ -48,6 +51,7 @@ services:
       - /app/packages/core/node_modules
       - /app/packages/mcp-server/node_modules
       - /app/packages/plugin/api/node_modules
+      - /app/packages/shared/node_modules
       - /app/packages/sqlite-adapter/api/node_modules
       - /app/packages/web/node_modules
     depends_on:
