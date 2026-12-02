@@ -107,6 +107,23 @@ Contributions welcome! Please follow this workflow:
 4. Push branch (`git push origin feature/amazing-feature`)
 5. Create Pull Request
 
+### Continuous Integration
+
+Every push to `main` and every pull request targeting `main` runs the pipeline in [`.gitcode/workflows/ci.yml`](.gitcode/workflows/ci.yml):
+
+1. `pnpm check:ci` — static checks that need no local services
+2. `pnpm build` — compiles every workspace package
+3. `pnpm test:ci` — unit tests that need no local services
+
+Run the same commands locally before opening a pull request:
+
+```bash
+pnpm install --frozen-lockfile
+pnpm check:ci && pnpm build && pnpm test:ci
+```
+
+CI installs dependencies with `ONNXRUNTIME_NODE_INSTALL_CUDA=skip` and `PUPPETEER_SKIP_DOWNLOAD=1`, which skip the CUDA runtime and Chromium downloads; set them too if either download fails on your machine. The full `pnpm check`, `pnpm lint` and `pnpm test` suites, including the Redis-backed API tests (`pnpm test:api:redis`), are not wired into CI yet.
+
 See [CONTRIBUTING.md](CONTRIBUTING.md) for details.
 
 ## License

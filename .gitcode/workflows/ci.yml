@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  repository: read
+
+jobs:
+  quality-gate:
+    name: Quality gate
+    runs-on: {ubuntu-24,x64,small}
+    timeout-minutes: 30
+    env:
+      CI: 'true'
+      ONNXRUNTIME_NODE_INSTALL_CUDA: skip
+      PUPPETEER_SKIP_DOWNLOAD: '1'
+    steps:
+      - name: Checkout source code
+        uses: checkout
+      - name: Set up Node.js
+        uses: setup-node
+        with:
+          node-version: '20'
+      - name: Enable pnpm
+        run: corepack enable && pnpm --version
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Static checks
+        run: pnpm check:ci
+      - name: Build
+        run: pnpm build
+      - name: Test
+        run: pnpm test:ci
