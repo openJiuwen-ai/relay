@@ -1,3 +1,7 @@
+#
+# Copyright (C) Huawei Technologies Co., Ltd. 2026. All rights reserved.
+#
+
 # 开发镜像：安装依赖、构建，再用仓库自带的 pnpm start:direct 启动。
 # 与根目录的 docker-compose.yml 配合使用，Redis 由 compose 里的 redis 服务提供。
 FROM node:20-alpine

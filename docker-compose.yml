@@ -1,3 +1,7 @@
+#
+# Copyright (C) Huawei Technologies Co., Ltd. 2026. All rights reserved.
+#
+
 # 开发环境：docker compose up 拉起 Redis + 应用。使用前先 `cp .env.example .env`，
 # 端口沿用 .env 的 FRONTEND_PORT / API_SERVER_PORT / REDIS_PORT（默认 3003 / 3004 / 6399）。
 services:
