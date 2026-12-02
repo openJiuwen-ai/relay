@@ -107,6 +107,23 @@ Relay 是平台的核心引擎，采用 Python 构建：
 4. 推送分支 (`git push origin feature/amazing-feature`)
 5. 创建 Pull Request
 
+### 持续集成
+
+每次推送到 `main`，以及每个目标分支为 `main` 的 Pull Request，都会触发 [`.gitcode/workflows/ci.yml`](.gitcode/workflows/ci.yml) 流水线：
+
+1. `pnpm check:ci` — 不依赖本地服务的静态检查
+2. `pnpm build` — 编译全部 workspace 包
+3. `pnpm test:ci` — 不依赖本地服务的单元测试
+
+提交 Pull Request 前，可在本地执行同一组命令：
+
+```bash
+pnpm install --frozen-lockfile
+pnpm check:ci && pnpm build && pnpm test:ci
+```
+
+CI 安装依赖时设置了 `ONNXRUNTIME_NODE_INSTALL_CUDA=skip` 和 `PUPPETEER_SKIP_DOWNLOAD=1`，用于跳过 CUDA 运行时和 Chromium 的下载；本地安装若遇这两个下载失败，可同样设置。完整的 `pnpm check`、`pnpm lint`、`pnpm test`（含依赖 Redis 的 API 测试，`pnpm test:api:redis`）暂未接入 CI。
+
 详见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ## 开源许可
