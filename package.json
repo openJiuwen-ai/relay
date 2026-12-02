@@ -48,7 +48,7 @@
     "build": "pnpm -r run build",
     "build:npm-open-source": "node scripts/build-open-source-npm-packages.mjs",
     "lint": "pnpm -r run lint",
-    "check": "pnpm biome check . --diagnostic-level=error && pnpm check:features && pnpm check:env-ports && pnpm check:redis-startup-fail-closed && pnpm check:start-profile-isolation",
+    "check": "pnpm biome check . --diagnostic-level=error && pnpm check:features && pnpm check:env-ports && pnpm check:redis-startup-fail-closed && pnpm check:start-profile-isolation && pnpm check:docker-compose",
     "check:fix": "pnpm biome check --write .",
     "test": "pnpm -r --if-present run test",
     "test:api:redis": "pnpm --filter @openjiuwen/relay-api-server run test:redis",
@@ -91,7 +91,8 @@
     "release:npm-open-source:local:no-smoke": "node scripts/release-open-source-npm-packages.mjs --local-only --skip-smoke",
     "logs:health": "bash ./scripts/logs-health.sh",
     "clean": "pnpm -r run clean && rm -rf node_modules",
-    "check:start-profile-isolation": "node --test scripts/start-dev-profile-isolation.test.mjs"
+    "check:start-profile-isolation": "node --test scripts/start-dev-profile-isolation.test.mjs",
+    "check:docker-compose": "node --test scripts/docker-compose.test.mjs"
   },
   "dependencies": {},
   "devDependencies": {

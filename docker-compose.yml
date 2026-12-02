@@ -1,0 +1,62 @@
+#
+# Copyright (C) Huawei Technologies Co., Ltd. 2026. All rights reserved.
+#
+
+# 开发环境：docker compose up 拉起 Redis + 应用。使用前先 `cp .env.example .env`，
+# 端口沿用 .env 的 FRONTEND_PORT / API_SERVER_PORT / REDIS_PORT（默认 3003 / 3004 / 6399）。
+services:
+  redis:
+    image: redis:7-alpine
+    # 和 start-dev.sh 本地拉起的 Redis 一样开 AOF，容器重建后数据还在
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      # 只绑宿主机回环地址，与 start-dev.sh 的 --bind 127.0.0.1 一致
+      - "127.0.0.1:${REDIS_PORT:-6399}:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  relay:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    image: relay-dev
+    # tini 作为 PID 1：转发 SIGTERM、回收僵尸进程
+    init: true
+    # 开发容器默认可写 bind mount；在 Linux 宿主机上建议传入 HOST_UID/HOST_GID，
+    # 避免容器内以 root 执行 pnpm build 后把 dist 写成 root 所有。
+    user: "${HOST_UID:-0}:${HOST_GID:-0}"
+    env_file: .env
+    environment:
+      # compose 网络里的 redis 服务。应用把它当外部 Redis，start-dev.sh 不会再尝试拉本地 redis-server
+      REDIS_URL: redis://redis:6379
+      OFFICE_CLAW_EXTERNAL_REDIS: "1"
+      # API 默认只监听 127.0.0.1，容器里要监听所有网卡，宿主机才能通过端口映射访问
+      API_SERVER_HOST: 0.0.0.0
+    ports:
+      - "${FRONTEND_PORT:-3003}:${FRONTEND_PORT:-3003}"
+      # API 以 no-auth 运行，只暴露给宿主机本机
+      - "127.0.0.1:${API_SERVER_PORT:-3004}:${API_SERVER_PORT:-3004}"
+    volumes:
+      # 源码挂载进容器，改完代码 docker compose restart relay 即可生效
+      - .:/app
+      # node_modules 放匿名卷，避免被宿主机上不存在或不完整的 node_modules 覆盖。
+      # pnpm 会把工作区包之间的依赖以符号链接放进各包自己的 node_modules，所以这些也要保留
+      - /app/node_modules
+      - /app/packages/api/node_modules
+      - /app/packages/core/node_modules
+      - /app/packages/mcp-server/node_modules
+      - /app/packages/plugin/api/node_modules
+      - /app/packages/shared/node_modules
+      - /app/packages/sqlite-adapter/api/node_modules
+      - /app/packages/web/node_modules
+    depends_on:
+      redis:
+        condition: service_healthy
+
+volumes:
+  redis-data:

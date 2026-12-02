@@ -1,6 +1,7 @@
 #!/bin/bash
 
 #
+# Copyright (c) 2026 Clowder AI Contributors
 # Copyright (C) Huawei Technologies Co., Ltd. 2026. All rights reserved.
 #
 
@@ -42,6 +43,8 @@
 #   REDIS_BACKUP_DIR=~/.office-claw/redis-backups/dev
 # Parallel 本地实例若仅改 REDIS_PORT，默认会自动隔离到独立目录:
 #   REDIS_PORT=6389 -> ~/.office-claw/redis-dev-6389
+# 外部 Redis (不在本机拉起 redis-server，直接使用进程环境里的 REDIS_URL):
+#   OFFICE_CLAW_EXTERNAL_REDIS=1 REDIS_URL=redis://host:6379 ./scripts/start-dev.sh ...
 
 set -e
 set -o pipefail
@@ -92,6 +95,7 @@ CLI_API_SERVER_PORT_OVERRIDE="${API_SERVER_PORT-}"
 CLI_REDIS_PORT_OVERRIDE="${REDIS_PORT-}"
 CLI_REDIS_DATA_DIR_OVERRIDE="${REDIS_DATA_DIR-}"
 CLI_REDIS_BACKUP_DIR_OVERRIDE="${REDIS_BACKUP_DIR-}"
+CLI_REDIS_URL_OVERRIDE="${REDIS_URL-}"
 CLI_NEXT_PUBLIC_API_URL_OVERRIDE="${NEXT_PUBLIC_API_URL-}"
 CLI_ANTHROPIC_PROXY_PORT_OVERRIDE="${ANTHROPIC_PROXY_PORT-}"
 CLI_WHISPER_PORT_OVERRIDE="${WHISPER_PORT-}"
@@ -146,6 +150,12 @@ if [ "$PREFER_DOTENV_PORTS" != "1" ]; then
     restore_cli_override "WHISPER_PORT" "$CLI_WHISPER_PORT_OVERRIDE"
     restore_cli_override "TTS_PORT" "$CLI_TTS_PORT_OVERRIDE"
     restore_cli_override "LLM_POSTPROCESS_PORT" "$CLI_LLM_POSTPROCESS_PORT_OVERRIDE"
+fi
+
+# OFFICE_CLAW_EXTERNAL_REDIS=1: Redis 由外部提供（如 Docker Compose 的 redis 服务），
+# 进程环境里的 REDIS_URL 必须原样生效，否则会被 .env 中残留的 REDIS_URL=redis://localhost:6399 覆盖。
+if [ "${OFFICE_CLAW_EXTERNAL_REDIS:-0}" = "1" ]; then
+    restore_cli_override "REDIS_URL" "$CLI_REDIS_URL_OVERRIDE"
 fi
 
 if [ -n "$FORCED_AUTH_PROVIDER" ]; then
@@ -204,6 +214,7 @@ normalize_raw_dev_redis_defaults() {
     [ "$PROD_WEB" = false ] || return 0
     [ "$PREFER_DOTENV_PORTS" = "1" ] && return 0
     [ -n "$CLI_REDIS_PORT_OVERRIDE" ] && return 0
+    [ "${OFFICE_CLAW_EXTERNAL_REDIS:-0}" = "1" ] && return 0
     [ "${REDIS_PORT:-}" = "6399" ] || return 0
 
     REDIS_PORT="6398"
@@ -690,6 +701,11 @@ ensure_redis_dirs() {
     mkdir -p "$REDIS_DATA_DIR" "$REDIS_BACKUP_DIR"
 }
 
+# redis_url_display: 打印用，隐藏 REDIS_URL 里的账号密码部分
+redis_url_display() {
+    printf '%s' "$1" | sed -E 's#^(rediss?://)[^/]*@#\1***@#'
+}
+
 prune_redis_backups() {
     local keep="${1:-20}"
     local files=()
@@ -837,6 +853,17 @@ setup_storage() {
         return
     fi
 
+    # 外部 Redis（OFFICE_CLAW_EXTERNAL_REDIS=1，如 Docker Compose 的 redis 服务）：
+    # 直接使用 REDIS_URL，不在本机拉起 redis-server，也不做本地快照归档
+    if [ "${OFFICE_CLAW_EXTERNAL_REDIS:-0}" = "1" ]; then
+        if [ -z "${REDIS_URL:-}" ]; then
+            echo -e "${RED}  ✗ OFFICE_CLAW_EXTERNAL_REDIS=1 需要同时设置 REDIS_URL${NC}"
+            exit 1
+        fi
+        echo -e "${GREEN}  ✓ 使用外部 Redis ($(redis_url_display "$REDIS_URL"))${NC}"
+        return
+    fi
+
     ensure_redis_dirs
     archive_redis_snapshot "pre-start"
 
@@ -944,6 +971,11 @@ guard_main_branch_start() {
 
 guard_runtime_redis_sanctuary() {
     if [ "$USE_REDIS" = false ]; then
+        return
+    fi
+
+    # 外部 Redis 不经过本机端口，不存在误伤 6399 的问题
+    if [ "${OFFICE_CLAW_EXTERNAL_REDIS:-0}" = "1" ]; then
         return
     fi
 
@@ -1145,7 +1177,7 @@ main() {
 
     # 显示存储模式
     if [ -n "$REDIS_URL" ]; then
-        STORAGE_INFO="${GREEN}Redis 持久化${NC} ($REDIS_URL)"
+        STORAGE_INFO="${GREEN}Redis 持久化${NC} ($(redis_url_display "$REDIS_URL"))"
     else
         STORAGE_INFO="${YELLOW}内存模式${NC} (重启丢数据)"
     fi

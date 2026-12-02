@@ -1,0 +1,51 @@
+#
+# Copyright (C) Huawei Technologies Co., Ltd. 2026. All rights reserved.
+#
+
+# 版本控制和依赖：镜像内会重新 pnpm install
+.git
+node_modules
+**/node_modules
+
+# 构建产物：镜像内会重新构建
+dist
+**/dist
+*.tsbuildinfo
+**/*.tsbuildinfo
+
+# 环境变量与密钥：.env 只在运行时通过挂载和 env_file 提供，不进镜像
+.env
+**/.env
+.env.*
+**/.env.*
+*.pem
+**/*.pem
+*.key
+**/*.key
+cookies.json
+**/cookies.json
+.mcp.json
+**/.mcp.json
+secure-config-nodejs
+.office-claw/
+
+# 运行时数据与缓存
+data/
+uploads/
+coverage/
+*.log
+**/*.log
+dump.rdb
+dump.rdb.backup*
+*.sqlite
+**/*.sqlite
+*.sqlite-*
+**/*.sqlite-*
+test-audit-logs/
+tmp/
+temp/
+.venv/
+vendor/
+.worktrees/
+private/
+office-claw-skills/.playwright-browsers
