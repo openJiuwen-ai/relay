@@ -121,8 +121,16 @@ function mergeTaskRunSegment(old: TaskRunSegmentPersisted, incoming: TaskRunSegm
   return {
     taskId: incoming.taskId,
     ...(title !== undefined ? { title } : {}),
-    ...(incoming.taskIndex !== undefined ? {} : old.taskIndex !== undefined ? { taskIndex: old.taskIndex } : {}),
-    ...(incoming.totalTasks !== undefined ? {} : old.totalTasks !== undefined ? { totalTasks: old.totalTasks } : {}),
+    ...(incoming.taskIndex !== undefined
+      ? { taskIndex: incoming.taskIndex }
+      : old.taskIndex !== undefined
+        ? { taskIndex: old.taskIndex }
+        : {}),
+    ...(incoming.totalTasks !== undefined
+      ? { totalTasks: incoming.totalTasks }
+      : old.totalTasks !== undefined
+        ? { totalTasks: old.totalTasks }
+        : {}),
     thinking: mergeAggregatedStreamText(old.thinking, incoming.thinking),
     text: mergeAggregatedStreamText(old.text, incoming.text),
     toolEvents: mergeToolEventsTimeline(old.toolEvents, incoming.toolEvents),
