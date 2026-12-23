@@ -10,7 +10,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from .image_fields import resolve_image_targets
+from .image_fields import looks_remote, resolve_image_targets
 
 
 _INVALID_FILENAME_CHARS = re.compile(r'[\\/:*?"<>|]')
@@ -123,7 +123,7 @@ def render_image_markdown(
             shutil.copy2(source_path, destination)
             rel_path = destination.relative_to(vault_root).as_posix()
             return f"![{_escape_markdown_label(label)}]({rel_path})"
-        if _looks_remote(local_target):
+        if looks_remote(local_target):
             remote_target = local_target
         else:
             rel_path = Path(local_target).as_posix()
