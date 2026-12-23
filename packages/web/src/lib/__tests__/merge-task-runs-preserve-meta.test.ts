@@ -55,6 +55,34 @@ describe('mergeTaskRunsPreserveSegmentMeta', () => {
     expect(out.segments[0]?.title).toBe('New');
   });
 
+  it('keeps incoming taskIndex and totalTasks when previous segment has no meta', () => {
+    const previous = {
+      v: 1 as const,
+      segments: [{ taskId: 'a', thinking: 'x', toolEvents: [], text: '' }],
+    };
+    const incoming = {
+      v: 1 as const,
+      segments: [{ taskId: 'a', taskIndex: 1, totalTasks: 3, thinking: 'xy', toolEvents: [], text: '' }],
+    };
+    const out = mergeTaskRunsPreserveSegmentMeta(incoming, previous);
+    expect(out.segments[0]?.taskIndex).toBe(1);
+    expect(out.segments[0]?.totalTasks).toBe(3);
+  });
+
+  it('prefers incoming taskIndex and totalTasks over stale previous meta', () => {
+    const previous = {
+      v: 1 as const,
+      segments: [{ taskId: 'a', taskIndex: 5, totalTasks: 9, thinking: 'x', toolEvents: [], text: '' }],
+    };
+    const incoming = {
+      v: 1 as const,
+      segments: [{ taskId: 'a', taskIndex: 1, totalTasks: 3, thinking: 'xy', toolEvents: [], text: '' }],
+    };
+    const out = mergeTaskRunsPreserveSegmentMeta(incoming, previous);
+    expect(out.segments[0]?.taskIndex).toBe(1);
+    expect(out.segments[0]?.totalTasks).toBe(3);
+  });
+
   it('merges thinkingChunks from previous and incoming by timestamp', () => {
     const previous = {
       v: 1 as const,
